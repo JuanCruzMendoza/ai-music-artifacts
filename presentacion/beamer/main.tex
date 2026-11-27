@@ -110,7 +110,7 @@
   \end{enumerate}
   \vspace{1.2em}
   \begin{center}\color{gris}Herramientas: Fourier, muestreo, convolución y filtros.\end{center}
-  \orador{A: Lo interesante para la materia es que todo se explica con herramientas que vimos: Fourier, muestreo, convolución y filtros. Primero vamos a ver de dónde sale esa huella, después cómo la usa el paper para detectar música generada, y por último nuestra implementación, con la que replicamos el resultado y le buscamos los límites.}
+  \orador{A: Lo interesante es que todo se explica con herramientas clásicas de procesamiento de señales: Fourier, muestreo, convolución y filtros. Primero vamos a ver de dónde sale esa huella, después cómo la usa el paper para detectar música generada, y por último nuestra implementación, con la que replicamos el resultado y le buscamos los límites.}
 \end{frame}
 
 % =====================================================================
@@ -185,7 +185,7 @@
       \fuente{Afchar et al., fig.~2}
     \end{column}
   \end{columns}
-  \orador{A: Y acá aparece lo que vimos en la parte de muestreo. Insertar ceros es multiplicar por un tren de impulsos, y la transformada de un tren de impulsos también es un tren de impulsos. Resultado: el espectro de la señal se replica periódicamente. Lo que antes estaba concentrado en una zona ahora aparece repetido a intervalos regulares.}
+  \orador{A: Y acá aparece una propiedad clásica del muestreo. Insertar ceros es multiplicar por un tren de impulsos, y la transformada de un tren de impulsos también es un tren de impulsos. Resultado: el espectro de la señal se replica periódicamente. Lo que antes estaba concentrado en una zona ahora aparece repetido a intervalos regulares.}
 \end{frame}
 
 \begin{frame}{Los picos vienen de la componente continua}
@@ -620,7 +620,7 @@
   \begin{block}{}
     \centering Detectar la huella de un generador no es detectar cualquier música hecha con IA.
   \end{block}
-  \orador{D: Para cerrar: el paper explica con Fourier, muestreo y convolución por qué el upsampling de las redes deja picos en el espectro, y nosotros vimos que esa huella existe y alcanza para detectar casi el 97\% de las canciones con una regresión logística. Pero también vimos sus límites: el formato de los archivos infla el resultado, no todos los generadores dejan la misma huella, y cualquiera que quiera esquivar el detector puede cambiar el tono un semitono. Detectar una huella de un generador no es lo mismo que detectar cualquier música hecha con IA.}
+  \orador{D: Para cerrar: el paper explica con Fourier, muestreo y convolución por qué el upsampling de las redes deja picos en el espectro, y nosotros comprobamos que esa huella existe y alcanza para detectar casi el 97\% de las canciones con una regresión logística. Pero también encontramos sus límites: el formato de los archivos infla el resultado, no todos los generadores dejan la misma huella, y cualquiera que quiera esquivar el detector puede cambiar el tono un semitono. Detectar una huella de un generador no es lo mismo que detectar cualquier música hecha con IA.}
 \end{frame}
 
 \begin{frame}{Trabajo futuro}

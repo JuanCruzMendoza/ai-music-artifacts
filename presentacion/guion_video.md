@@ -37,7 +37,7 @@ slides con voz en off, grabado como reunión con pantalla compartida. Cada integ
 2. Cómo se usa para detectar música generada.
 3. Nuestra implementación: replicar el resultado y buscarle los límites.
 
-> Lo interesante para la materia es que todo se explica con herramientas que vimos: Fourier, muestreo, convolución y filtros. Primero vamos a ver de dónde sale esa huella, después cómo la usa el paper para detectar música generada, y por último nuestra implementación, con la que replicamos el resultado y le buscamos los límites.
+> Lo interesante es que todo se explica con herramientas clásicas de procesamiento de señales: Fourier, muestreo, convolución y filtros. Primero vamos a ver de dónde sale esa huella, después cómo la usa el paper para detectar música generada, y por último nuestra implementación, con la que replicamos el resultado y le buscamos los límites.
 
 ---
 
@@ -49,7 +49,7 @@ slides con voz en off, grabado como reunión con pantalla compartida. Cada integ
 
 **Slide 5 — Insertar ceros replica el espectro.** Figura 2 del paper: espectro original vs. después del upsampling. Fórmula: si *y[n] = x[n/s]* (con ceros en el medio), entonces *Y(ω) = X(sω)* → *s* copias del espectro en la banda.
 
-> Y acá aparece lo que vimos en la parte de muestreo. Insertar ceros es multiplicar por un tren de impulsos, y la transformada de un tren de impulsos también es un tren de impulsos. Resultado: el espectro de la señal se replica periódicamente. Lo que antes estaba concentrado en una zona ahora aparece repetido a intervalos regulares.
+> Y acá aparece una propiedad clásica del muestreo. Insertar ceros es multiplicar por un tren de impulsos, y la transformada de un tren de impulsos también es un tren de impulsos. Resultado: el espectro de la señal se replica periódicamente. Lo que antes estaba concentrado en una zona ahora aparece repetido a intervalos regulares.
 
 **Slide 6 — Por qué eso da picos: la componente continua.** Esquema: señal interna con valor medio ≠ 0 (bias, ReLU) → energía en frecuencia cero → tras el upsampling, esa energía se copia en *k · fs/s*.
 
@@ -189,7 +189,7 @@ slides con voz en off, grabado como reunión con pantalla compartida. Cada integ
 - Udio se detecta por información difusa, no por picos.
 - Un cambio de tono o de velocidad casi imperceptible rompe el detector, y el augmentation no lo arregla.
 
-> Para cerrar: el paper explica con Fourier, muestreo y convolución por qué el upsampling de las redes deja picos en el espectro, y nosotros vimos que esa huella existe y alcanza para detectar casi el 97% de las canciones con una regresión logística. Pero también vimos sus límites: el formato de los archivos infla el resultado, no todos los generadores dejan la misma huella, y cualquiera que quiera esquivar el detector puede cambiar el tono un semitono. Detectar una huella de un generador no es lo mismo que detectar cualquier música hecha con IA.
+> Para cerrar: el paper explica con Fourier, muestreo y convolución por qué el upsampling de las redes deja picos en el espectro, y nosotros comprobamos que esa huella existe y alcanza para detectar casi el 97% de las canciones con una regresión logística. Pero también encontramos sus límites: el formato de los archivos infla el resultado, no todos los generadores dejan la misma huella, y cualquiera que quiera esquivar el detector puede cambiar el tono un semitono. Detectar una huella de un generador no es lo mismo que detectar cualquier música hecha con IA.
 
 **Slide 25 — Pendiente y trabajo futuro.**
 - Evaluar el heldout, incluidos los generadores no vistos (Suno v2, v3, Udio 32). *(Si ya está corrido, reemplazar por los resultados.)*
