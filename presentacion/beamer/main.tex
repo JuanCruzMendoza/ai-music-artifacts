@@ -605,36 +605,64 @@
 \end{frame}
 
 % =====================================================================
+\section{Heldout}
+
+\begin{frame}{Evaluación final: el heldout}
+  \small Canciones y artistas nuevos, evaluados \textbf{una sola vez} con todo congelado. Regresión logística entrenada con todo dev.
+  \vspace{0.6em}
+  \begin{center}
+    \begin{tabular}{l r r r r r r}
+      \toprule
+      & & \multicolumn{2}{c}{Vistos} & \multicolumn{3}{c}{No vistos} \\
+      \cmidrule(lr){3-4}\cmidrule(lr){5-7}
+      Acierto (\%) & Reales & Suno v3.5 & Udio 130 & Suno v2 & Suno v3 & Udio 32 \\
+      \midrule
+      Heldout & 96,9 & 100 & 95,5 & 100 & 100 & \alert{67,1} \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}
+    \setlength\itemsep{0.4em}
+    \item Generadores vistos: \textbf{97,3\,\%} de balanced accuracy (dev: 96,7\,\%). Los números de dev se sostienen.
+    \item Suno v2 y v3, al \textbf{100\,\%} sin haberlos visto: misma huella de picos.
+    \item Udio 32: \alert{67\,\%} (paper: $\sim$40\,\%). La huella difusa de Udio transfiere solo en parte.
+    \item Tono y velocidad: vuelve al azar, igual que en dev.
+  \end{itemize}
+  \orador{D: Todo lo que mostramos hasta acá sale del conjunto de desarrollo. Al final, con el pipeline ya congelado, evaluamos una única vez el heldout: canciones y artistas que el modelo nunca vio, y además tres versiones de los generadores que no estaban en el entrenamiento. En Suno v3.5 y Udio 130 da 97,3\% de balanced accuracy, prácticamente lo mismo que en desarrollo, así que elegir la banda y el parámetro con validación cruzada no infló los números. Suno v2 y v3 se detectan al 100\% sin haberlos visto: dejan la misma huella de picos. El punto débil es Udio 32, con 67\%. Es mejor que el 40\% del paper, pero lejos del 95\% de Udio 130: como la huella de Udio es difusa, lo que el modelo aprende de una versión transfiere solo en parte a la otra. Y la robustez se repite igual: con un cambio de tono o de velocidad, el detector vuelve al azar.}
+\end{frame}
+
+% =====================================================================
 \section{Conclusiones}
 
 \begin{frame}{Conclusiones}
   \begin{itemize}
     \setlength\itemsep{0.7em}
     \item \textbf{La teoría se confirma}: Suno deja picos finos y regulares, y el detector los usa.
-    \item Con un modelo lineal y el MP3 igualado se llega a \textbf{96,7\,\%} de balanced accuracy.
+    \item Con un modelo lineal y el MP3 igualado se llega a \textbf{96,7\,\%} de balanced accuracy, y se sostiene en el heldout (\textbf{97,3\,\%}).
     \item Parte del $\sim$100\,\% del paper es \alert{el formato MP3}, no la IA.
-    \item \textbf{Udio} se detecta por información difusa, no por picos.
+    \item \textbf{Udio} se detecta por información difusa, no por picos, y generaliza peor a otra versión (Udio 32: 67\,\%).
     \item Un cambio de tono o de velocidad casi imperceptible \alert{rompe el detector}, y el \emph{augmentation} no lo arregla.
   \end{itemize}
   \vspace{0.8em}
   \begin{block}{}
     \centering Detectar la huella de un generador no es detectar cualquier música hecha con IA.
   \end{block}
-  \orador{D: Para cerrar: el paper explica con Fourier, muestreo y convolución por qué el upsampling de las redes deja picos en el espectro, y nosotros comprobamos que esa huella existe y alcanza para detectar casi el 97\% de las canciones con una regresión logística. Pero también encontramos sus límites: el formato de los archivos infla el resultado, no todos los generadores dejan la misma huella, y cualquiera que quiera esquivar el detector puede cambiar el tono un semitono. Detectar una huella de un generador no es lo mismo que detectar cualquier música hecha con IA.}
+  \orador{D: Para cerrar: el paper explica con Fourier, muestreo y convolución por qué el upsampling de las redes deja picos en el espectro, y nosotros comprobamos que esa huella existe y alcanza para detectar casi el 97\% de las canciones con una regresión logística, también en datos nuevos. Pero también encontramos sus límites: el formato de los archivos infla el resultado, no todos los generadores dejan la misma huella, y cualquiera que quiera esquivar el detector puede cambiar el tono un semitono. Detectar una huella de un generador no es lo mismo que detectar cualquier música hecha con IA.}
 \end{frame}
 
 \begin{frame}{Trabajo futuro}
   \begin{enumerate}
     \setlength\itemsep{0.8em}
-    \item \textbf{Heldout}: confirmar los números en datos nuevos y en generadores no vistos (Suno v2, Suno v3, Udio 32).
     \item \textbf{Una feature invariante a escala}: medir si hay picos regularmente espaciados sin importar dónde caen (autocorrelación del espectro, escala log-frecuencia).
+    \item \textbf{Udio}: entender qué información usa el modelo para detectarlo, y por qué transfiere mal a Udio 32.
     \item \textbf{Más generadores}: ¿la huella permite reconocer familias de arquitecturas?
   \end{enumerate}
   \vspace{1em}
   \begin{center}\itshape\color{azul}
     Herramientas clásicas como la transformada de Fourier siguen sirviendo para entender la IA moderna, y para encontrar en un audio información que no se puede escuchar.
   \end{center}
-  \orador{D: Como trabajo futuro, nos falta confirmar los números en el conjunto heldout y ver si generaliza a versiones de los generadores que no vio. Para hacerlo robusto haría falta otra feature, una que mida si hay picos regularmente espaciados sin importar en qué frecuencia caen. Y sería interesante probar más generadores, para ver si la huella permite reconocer familias de arquitecturas. Lo que más nos gustó de este trabajo es que herramientas clásicas como la transformada de Fourier siguen sirviendo para entender sistemas modernos de inteligencia artificial, y para encontrar en un audio información que no se puede escuchar.}
+  \orador{D: Como trabajo futuro, para hacerlo robusto haría falta otra feature, una que mida si hay picos regularmente espaciados sin importar en qué frecuencia caen. También queremos entender qué información usa el modelo para detectar Udio, ya que no son los picos, y por qué no se traslada bien a Udio 32. Y sería interesante probar más generadores, para ver si la huella permite reconocer familias de arquitecturas. Lo que más nos gustó de este trabajo es que herramientas clásicas como la transformada de Fourier siguen sirviendo para entender sistemas modernos de inteligencia artificial, y para encontrar en un audio información que no se puede escuchar.}
 \end{frame}
 
 \begin{frame}{Referencias}

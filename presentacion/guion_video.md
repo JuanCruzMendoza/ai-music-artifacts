@@ -7,7 +7,7 @@ slides con voz en off, grabado como reunión con pantalla compartida. Cada integ
 
 **Origen:** combina el guion largo que había escrito una integrante (de ahí sale la explicación teórica del paper y el tono de las conclusiones) con este (reparto, slides y figuras).
 
-**Integrantes:** reemplazar A / B / C / D por los nombres. Cada uno habla ~4–4,5 min.
+**Integrantes:** reemplazar A / B / C / D por los nombres. Cada uno habla ~4–4,5 min (D, ~5 min con el heldout).
 
 | # | Bloque | Quién | Tiempo | Slides |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ slides con voz en off, grabado como reunión con pantalla compartida. Cada integ
 | 5 | Resultados y el atajo del MP3 | C | 9:00–11:00 | 15–16 |
 | 6 | ¿El modelo usa los picos? | C | 11:00–13:00 | 17–19 |
 | 7 | Robustez y augmentation | D | 13:00–15:30 | 20–23 |
-| 8 | Conclusiones y trabajo futuro | D | 15:30–17:30 | 24–26 |
+| 8 | Heldout, conclusiones y trabajo futuro | D | 15:30–18:00 | 24–27 |
 
 ---
 
@@ -180,27 +180,37 @@ slides con voz en off, grabado como reunión con pantalla compartida. Cada integ
 
 ---
 
-## 8. Conclusiones y trabajo futuro — D (15:30–17:30)
+## 8. Heldout, conclusiones y trabajo futuro — D (15:30–18:00)
 
-**Slide 24 — Conclusiones.**
+**Slide 24 — Evaluación final: el heldout.** Tabla (regresión logística entrenada con todo dev, acierto %):
+
+| Reales | Suno v3.5 | Udio 130 | Suno v2 *(no visto)* | Suno v3 *(no visto)* | Udio 32 *(no visto)* |
+|---|---|---|---|---|---|
+| 96,9 | 100 | 95,5 | 100 | 100 | **67,1** |
+
+Abajo: "Generadores vistos: **97,3%** de balanced accuracy (dev: 96,7%) · Udio 32: 67% (paper: ~40%) · Tono y velocidad: vuelve al azar, igual que en dev."
+
+> Todo lo que mostramos hasta acá sale del conjunto de desarrollo. Al final, con el pipeline ya congelado, evaluamos una única vez el heldout: canciones y artistas que el modelo nunca vio, y además tres versiones de los generadores que no estaban en el entrenamiento. En Suno v3.5 y Udio 130 da 97,3% de balanced accuracy, prácticamente lo mismo que en desarrollo, así que elegir la banda y el parámetro con validación cruzada no infló los números. Suno v2 y v3 se detectan al 100% sin haberlos visto: dejan la misma huella de picos. El punto débil es Udio 32, con 67%. Es mejor que el 40% del paper, pero lejos del 95% de Udio 130: como la huella de Udio es difusa, lo que el modelo aprende de una versión transfiere solo en parte a la otra. Y la robustez se repite igual: con un cambio de tono o de velocidad, el detector vuelve al azar.
+
+**Slide 25 — Conclusiones.**
 - La teoría se confirma: Suno deja picos finos y regulares, y el detector los usa.
-- Con un modelo lineal se llega a 96,7% de balanced accuracy.
+- Con un modelo lineal se llega a 96,7% de balanced accuracy, y se sostiene en el heldout (97,3%).
 - Parte del ~100% del paper es el formato MP3, no la IA.
-- Udio se detecta por información difusa, no por picos.
+- Udio se detecta por información difusa, no por picos, y por eso generaliza peor a otra versión (Udio 32: 67%).
 - Un cambio de tono o de velocidad casi imperceptible rompe el detector, y el augmentation no lo arregla.
 
-> Para cerrar: el paper explica con Fourier, muestreo y convolución por qué el upsampling de las redes deja picos en el espectro, y nosotros comprobamos que esa huella existe y alcanza para detectar casi el 97% de las canciones con una regresión logística. Pero también encontramos sus límites: el formato de los archivos infla el resultado, no todos los generadores dejan la misma huella, y cualquiera que quiera esquivar el detector puede cambiar el tono un semitono. Detectar una huella de un generador no es lo mismo que detectar cualquier música hecha con IA.
+> Para cerrar: el paper explica con Fourier, muestreo y convolución por qué el upsampling de las redes deja picos en el espectro, y nosotros comprobamos que esa huella existe y alcanza para detectar casi el 97% de las canciones con una regresión logística, también en datos nuevos. Pero también encontramos sus límites: el formato de los archivos infla el resultado, no todos los generadores dejan la misma huella, y cualquiera que quiera esquivar el detector puede cambiar el tono un semitono. Detectar una huella de un generador no es lo mismo que detectar cualquier música hecha con IA.
 
-**Slide 25 — Pendiente y trabajo futuro.**
-- Evaluar el heldout, incluidos los generadores no vistos (Suno v2, v3, Udio 32). *(Si ya está corrido, reemplazar por los resultados.)*
+**Slide 26 — Trabajo futuro.**
 - Una feature invariante a corrimientos: medir si hay picos regulares sin importar dónde caen (por ejemplo, autocorrelación del espectro o un espectro en escala log-frecuencia).
+- Entender qué información usa el modelo para detectar Udio, y por qué transfiere mal a Udio 32.
 - Más generadores: ¿la huella identifica familias de arquitecturas?
 
-> Como trabajo futuro, nos falta confirmar los números en el conjunto heldout y ver si generaliza a versiones de los generadores que no vio. Para hacerlo robusto haría falta otra feature, una que mida si hay picos regularmente espaciados sin importar en qué frecuencia caen. Y sería interesante probar más generadores, para ver si la huella permite reconocer familias de arquitecturas.
+> Como trabajo futuro, para hacerlo robusto haría falta otra feature, una que mida si hay picos regularmente espaciados sin importar en qué frecuencia caen. También queremos entender qué información usa el modelo para detectar Udio, ya que no son los picos, y por qué no se traslada bien a Udio 32. Y sería interesante probar más generadores, para ver si la huella permite reconocer familias de arquitecturas.
 >
 > Lo que más nos gustó de este trabajo es que herramientas clásicas como la transformada de Fourier siguen sirviendo para entender sistemas modernos de inteligencia artificial, y para encontrar en un audio información que no se puede escuchar.
 
-**Slide 26 — Gracias + referencias.**
+**Slide 27 — Gracias + referencias.**
 1. Afchar, Meseguer-Brocal, Akesbi, Hennequin. *A Fourier Explanation of AI-music Artifacts*. ISMIR 2025.
 2. Código oficial: github.com/deezer/ismir25-ai-music-detector
 3. Nuestra implementación: github.com/JuanCruzMendoza/ai-music-artifacts
@@ -214,6 +224,6 @@ slides con voz en off, grabado como reunión con pantalla compartida. Cada integ
 
 - [ ] Reemplazar A / B / C / D por los nombres.
 - [ ] Armar las slides: las figuras propias están en `docs/figs/`; las del paper (figuras 1–5) salen del PDF.
-- [ ] Decidir si se corre el heldout antes de grabar y actualizar la slide 25.
+- [x] Correr el heldout y sumar sus resultados (slide 24).
 - [ ] Grabar con pantalla compartida (Meet/Zoom/OBS); un bloque por persona se puede grabar por separado y unir después.
 - [ ] Subir con título del TP y descripción "Autores: …".
