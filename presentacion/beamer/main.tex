@@ -1,0 +1,655 @@
+% Presentación del TP final — Procesamiento Avanzado de Señales (UBA)
+% Compilar:  latexmk -pdf main.tex
+% Para ver las notas de cada orador al costado: descomentar la línea \setbeameroption más abajo.
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{graphicx}
+\graphicspath{{../../docs/figs/}}
+
+% \setbeameroption{show notes on second screen=right}
+
+% ---------- Estilo ----------
+\definecolor{azul}{HTML}{1B365D}
+\definecolor{rojo}{HTML}{A4262C}
+\definecolor{gris}{HTML}{5A6270}
+\definecolor{grisclaro}{HTML}{E9ECF1}
+\definecolor{fondo}{HTML}{FFFFFF}
+
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamercolor{structure}{fg=azul}
+\setbeamercolor{normal text}{fg=black!90}
+\setbeamercolor{alerted text}{fg=rojo}
+\setbeamercolor{frametitle}{fg=azul}
+\setbeamercolor{block title}{fg=white,bg=azul}
+\setbeamercolor{block body}{bg=grisclaro}
+\setbeamercolor{block title alerted}{fg=white,bg=rojo}
+\setbeamercolor{block body alerted}{bg=rojo!8}
+\setbeamercolor{block title example}{fg=white,bg=gris}
+\setbeamercolor{block body example}{bg=grisclaro}
+\setbeamercolor{footline}{fg=gris}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{blocks}[default]
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.6em}%
+  \ifx\insertsection\empty\else{\usebeamerfont{footline}\color{gris}\scriptsize\insertsection\par}\fi
+  \insertframetitle\par
+  \vspace*{-0.35em}{\color{azul}\rule{\linewidth}{0.6pt}}%
+}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.6\paperwidth,ht=2.6ex,dp=1.2ex,left]{footline}%
+      \hspace*{1.2em}\scriptsize\insertshortauthor\ \textperiodcentered\ \insertshortinstitute
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.4\paperwidth,ht=2.6ex,dp=1.2ex,right]{footline}%
+      \scriptsize\insertshorttitle\quad\insertframenumber\,/\,\inserttotalframenumber\hspace*{1.2em}
+    \end{beamercolorbox}}%
+}
+
+\newcommand{\fuente}[1]{{\par\vspace{0.3em}\scriptsize\color{gris}#1\par}}
+\newcommand{\orador}[1]{\note{#1}}
+
+% ---------- Datos ----------
+\title[Detección de música IA]{Detección de música generada por IA\\ mediante análisis espectral}
+\subtitle{Replicación y límites de \emph{A Fourier Explanation of AI-Music Artifacts}}
+\author[Giansiracusa, Jaichenco, Kiss, Mendoza]{Magali Giansiracusa \and Luca Jair Jaichenco\\[0.2em] Maria Delfina Kiss \and Juan Cruz Mendoza}
+\institute[FCEN]{Procesamiento Avanzado de Señales\\ Facultad de Ciencias Exactas y Naturales, Universidad de Buenos Aires}
+\date{2026}
+
+\begin{document}
+
+% =====================================================================
+\begin{frame}[plain]
+  \titlepage
+  \orador{A: Buenas, somos A, B, C y D, y este es nuestro trabajo final de Procesamiento Avanzado de Señales. La pregunta que nos hicimos es: ¿se puede saber si una canción la hizo una inteligencia artificial solo mirando su espectro?}
+\end{frame}
+
+% =====================================================================
+\section{Introducción}
+
+\begin{frame}{Contexto: canciones enteras generadas a partir de un texto}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{El problema}
+        Suno y Udio generan canciones completas que muchas veces no se distinguen de oído de una hecha por personas.
+        \begin{itemize}
+          \item Al menos \alert{1 de cada 5} canciones que llegan a las plataformas de streaming ya es generada por IA (Deezer, 2025).
+          \item El 89\,\% de los autores de GEMA y SACEM pide identificarla (Goldmedia, 2024).
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{La propuesta de Afchar et al.\ (ISMIR 2025)}
+        No buscar diferencias musicales con una red cada vez más grande, sino \alert{irregularidades matemáticas} que deja la arquitectura del generador:
+        \begin{center}\emph{una huella en el espectro de Fourier.}\end{center}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \orador{A: Hoy existen herramientas como Suno o Udio que generan una canción entera, con voz e instrumentos, a partir de un texto, y muchas veces no se distinguen de oído de una canción hecha por personas. Según Deezer, al menos una de cada cinco canciones que llegan a las plataformas de streaming ya es generada por IA, así que detectarlas es un problema real. Uno pensaría que para eso hace falta una red neuronal cada vez más grande. Pero un paper de Deezer de 2025 propone otra idea: no buscar diferencias musicales, sino pequeñas irregularidades matemáticas que deja la propia arquitectura del generador. Una especie de huella digital en el espectro.}
+\end{frame}
+
+\begin{frame}{Qué vamos a contar}
+  \begin{enumerate}
+    \setlength\itemsep{1.1em}
+    \item \textbf{De dónde sale la huella.} La teoría del paper: por qué el \emph{upsampling} de las redes deja picos en el espectro.
+    \item \textbf{Cómo se usa para detectar.} Huella espectral + clasificador lineal: más de 99\,\% de acierto en el paper.
+    \item \textbf{Nuestra implementación.} Replicar el resultado y buscarle los límites: formato, interpretabilidad y robustez.
+  \end{enumerate}
+  \vspace{1.2em}
+  \begin{center}\color{gris}Herramientas: Fourier, muestreo, convolución y filtros.\end{center}
+  \orador{A: Lo interesante para la materia es que todo se explica con herramientas que vimos: Fourier, muestreo, convolución y filtros. Primero vamos a ver de dónde sale esa huella, después cómo la usa el paper para detectar música generada, y por último nuestra implementación, con la que replicamos el resultado y le buscamos los límites.}
+\end{frame}
+
+% =====================================================================
+\section{Teoría: de dónde salen los picos}
+
+\begin{frame}{La convolución transpuesta: insertar ceros y convolucionar}
+  \begin{center}
+  \begin{tikzpicture}[x=0.4cm,y=0.9cm]
+    % x[n]
+    \begin{scope}
+      \draw[gris] (-0.5,0) -- (5.5,0);
+      \foreach \x/\y in {0/1.1,1/1.5,2/0.9,3/1.3,4/0.7,5/1.2}
+        \draw[thick,black] (\x,0) -- (\x,\y) node[circle,fill,inner sep=1.3pt]{};
+      \node[below] at (2.5,-0.15) {\small $x[n]$};
+    \end{scope}
+    \draw[-{Stealth},thick,azul] (6.3,0.7) -- (8.2,0.7) node[midway,above]{\scriptsize $\uparrow s$};
+    % ceros
+    \begin{scope}[shift={(9,0)}]
+      \draw[gris] (-0.5,0) -- (10.5,0);
+      \foreach \x/\y in {0/1.1,2/1.5,4/0.9,6/1.3,8/0.7,10/1.2}
+        \draw[thick,black] (\x,0) -- (\x,\y) node[circle,fill,inner sep=1.3pt]{};
+      \foreach \x in {1,3,5,7,9}
+        \node[circle,draw=rojo,thick,fill=white,inner sep=1.3pt] at (\x,0) {};
+      \node[below] at (5,-0.15) {\small insertar $s-1$ ceros ($s=2$)};
+    \end{scope}
+    \draw[-{Stealth},thick,azul] (20.3,0.7) -- (22.2,0.7) node[midway,above]{\scriptsize $*\,h$};
+    % convolución
+    \begin{scope}[shift={(23,0)}]
+      \draw[gris] (-0.5,0) -- (10.5,0);
+      \foreach \x/\y in {0/1.1,1/1.3,2/1.5,3/1.2,4/0.9,5/1.1,6/1.3,7/1.0,8/0.7,9/0.95,10/1.2}
+        \draw[thick,azul] (\x,0) -- (\x,\y) node[circle,fill,inner sep=1.3pt]{};
+      \node[below] at (5,-0.15) {\small convolución común};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{block}{Equivalencia (Afchar et al., fig.~1)}
+    Una convolución transpuesta con \emph{stride} $s$ equivale a un \emph{upsampling} por inserción de ceros seguido de una convolución común:
+    \[
+      y[n] = \sum_k h[n-k]\,\tilde x[k], \qquad
+      \tilde x[k] = \begin{cases} x[k/s] & s \mid k \\ 0 & \text{si no} \end{cases}
+    \]
+  \end{block}
+  \orador{A: Los generadores de audio no producen la señal muestra por muestra. Trabajan con una representación interna de baja resolución, y al final un decoder la va agrandando hasta llegar a la frecuencia de muestreo del audio. Para eso usan convoluciones transpuestas. El paper muestra que una convolución transpuesta con stride s es equivalente a dos operaciones: primero insertar ceros entre las muestras, y después una convolución común.}
+\end{frame}
+
+\begin{frame}{Insertar ceros replica el espectro}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \begin{tikzpicture}[x=1.45cm,y=1.1cm]
+        \node[anchor=west,font=\scriptsize] at (0,1.25) {Antes: $|X(e^{j\omega})|$};
+        \fill[gris!60] (0,0) -- (0,1) .. controls (1,0.95) and (2,0.4) .. (3.14,0.05) -- (3.14,0) -- cycle;
+        \draw[-{Stealth}] (0,0) -- (3.4,0) node[right,font=\scriptsize]{$\omega$};
+        \begin{scope}[yshift=-1.9cm]
+          \node[anchor=west,font=\scriptsize] at (0,1.25) {Después ($s=4$): $|\tilde X(e^{j\omega})| = |X(e^{j4\omega})|$};
+          \fill[gris!60] (0,0) -- (0,1) .. controls (0.25,0.95) and (0.5,0.4) .. (0.785,0.05) -- (0.785,0) -- cycle;
+          \fill[azul!80] (0.785,0) -- (0.785,0.05) .. controls (1.07,0.4) and (1.32,0.95) .. (1.57,1) .. controls (1.82,0.95) and (2.07,0.4) .. (2.355,0.05) -- (2.355,0) -- cycle;
+          \fill[azul!80] (2.355,0) -- (2.355,0.05) .. controls (2.64,0.4) and (2.89,0.95) .. (3.14,1) -- (3.14,0) -- cycle;
+          \draw[-{Stealth}] (0,0) -- (3.4,0) node[right,font=\scriptsize]{$\omega$};
+          \foreach \x/\l in {0/0,1.57/{\pi/2},3.14/\pi}
+            \draw (\x,0.05) -- (\x,-0.05) node[below,font=\scriptsize]{$\l$};
+        \end{scope}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \[ \tilde X(e^{j\omega}) = X(e^{j s\omega}) \]
+      \begin{itemize}
+        \item Insertar ceros = multiplicar por un tren de impulsos.
+        \item La transformada de un tren de impulsos es otro tren de impulsos.
+        \item El espectro se comprime y aparecen \alert{réplicas cada $2\pi/s$}.
+      \end{itemize}
+      \fuente{Afchar et al., fig.~2}
+    \end{column}
+  \end{columns}
+  \orador{A: Y acá aparece lo que vimos en la parte de muestreo. Insertar ceros es multiplicar por un tren de impulsos, y la transformada de un tren de impulsos también es un tren de impulsos. Resultado: el espectro de la señal se replica periódicamente. Lo que antes estaba concentrado en una zona ahora aparece repetido a intervalos regulares.}
+\end{frame}
+
+\begin{frame}{Los picos vienen de la componente continua}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \begin{tikzpicture}[x=1.45cm,y=1.1cm]
+        \node[anchor=west,font=\scriptsize] at (0,1.25) {Señal interna: media $\neq 0$ $\Rightarrow$ energía en $\omega=0$};
+        \fill[gris!40] (0,0) -- (0,0.18) -- (0.5,0.14) -- (1,0.19) -- (1.5,0.13) -- (2,0.17) -- (2.5,0.12) -- (3.14,0.16) -- (3.14,0) -- cycle;
+        \draw[line width=2.2pt,azul] (0.02,0) -- (0.02,1.05);
+        \draw[-{Stealth}] (0,0) -- (3.4,0) node[right,font=\scriptsize]{$\omega$};
+        \begin{scope}[yshift=-1.9cm]
+          \node[anchor=west,font=\scriptsize] at (0,1.25) {Tras el \emph{upsampling} ($s=4$): el pico se copia en cada réplica};
+          \fill[gris!40] (0,0) -- (0,0.16) -- (0.5,0.19) -- (1,0.13) -- (1.5,0.18) -- (2,0.14) -- (2.5,0.18) -- (3.14,0.13) -- (3.14,0) -- cycle;
+          \foreach \x in {0.02,1.57,3.12} \draw[line width=2.2pt,azul] (\x,0) -- (\x,1.05);
+          \draw[-{Stealth}] (0,0) -- (3.4,0) node[right,font=\scriptsize]{$f$};
+          \foreach \x/\l in {0/0,1.57/{f_s/s},3.14/{2f_s/s}}
+            \draw (\x,0.05) -- (\x,-0.05) node[below,font=\scriptsize]{$\l$};
+        \end{scope}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{block}{Bias + ReLU}
+        Las capas tienen \emph{bias} y la ReLU solo deja pasar valores positivos: la señal interna tiene media distinta de cero.
+      \end{block}
+      Al replicarse el espectro, esa energía en $f=0$ aparece en
+      \[ f_k = k\,\frac{f_s}{s}, \quad k = 0,1,\dots \]
+      Picos que dependen de la \alert{red}, no de la canción.
+    \end{column}
+  \end{columns}
+  \orador{A: Pero, ¿por qué eso da picos? Los autores observan que las señales dentro de la red tienen un valor medio distinto de cero, por los bias de las capas y por activaciones como ReLU, que solo dejan pasar valores positivos. Un valor medio en el tiempo es energía en frecuencia cero, la componente continua. Cuando el espectro se replica, esa energía en cero se copia en cada réplica. Y ahí aparecen picos finos en frecuencias que solo dependen del factor de upsampling, o sea, de cómo está construida la red, no de la canción.}
+\end{frame}
+
+\begin{frame}{Las capas siguientes no borran los picos}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \[ \mathcal{F}\{x * h\} = \mathcal{F}\{x\}\cdot\mathcal{F}\{h\} \]
+      \begin{tikzpicture}[x=1.4cm,y=1.6cm]
+        \fill[gris!30] (0,0) -- (0,0.05) -- (3.3,0.05) -- (3.3,0) -- cycle;
+        \foreach \x/\y in {0.25/0.95,0.65/0.9,1.05/0.82,1.45/0.72,1.85/0.6,2.25/0.47,2.65/0.35,3.05/0.25}
+          \draw[line width=2pt,azul] (\x,0) -- (\x,\y);
+        \draw[very thick,dashed,gris] (0,1.02) .. controls (1.4,0.98) and (2.2,0.5) .. (3.3,0.2);
+        \draw[-{Stealth}] (0,0) -- (3.5,0) node[right,font=\scriptsize]{$f$};
+        \node[font=\scriptsize,gris,anchor=west] at (2.0,0.95) {$|H(f)|$ suave};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item Un kernel chico tiene una respuesta en frecuencia \emph{suave}: cambia la altura de un pico, pero \alert{no borra algo tan angosto}.
+        \item Cada capa de \emph{upsampling} vuelve a replicar los picos de la anterior.
+        \item Ejemplo: decoder de Encodec, \emph{strides} $8,\,5,\,4,\,2$.
+      \end{itemize}
+      $\Rightarrow$ la posición de los picos informa sobre la arquitectura.
+      \fuente{Afchar et al., fig.~3}
+    \end{column}
+  \end{columns}
+  \orador{A: Uno podría pensar que las convoluciones siguientes borran esos picos. Pero convolucionar en el tiempo es multiplicar en frecuencia, y como los kernels de la red son chicos, su respuesta en frecuencia es suave: puede cambiar la altura de un pico, pero no borrar algo tan angosto. Y si hay varias capas de upsampling seguidas, cada una vuelve a replicar los picos de la anterior. El paper lo muestra con Encodec, que tiene strides 8, 5, 4 y 2. Por eso las posiciones de los picos dicen algo sobre la arquitectura del generador. Ahora B les va a contar cómo usa el paper esta idea para construir un detector.}
+\end{frame}
+
+% =====================================================================
+\section{El detector del paper}
+
+\begin{frame}{La huella espectral y un clasificador lineal}
+  \begin{center}
+  \begin{tikzpicture}[node distance=0.45cm,
+      paso/.style={draw=azul,thick,fill=grisclaro,align=center,text width=2.55cm,minimum height=1.25cm,font=\footnotesize}]
+    \node[paso] (a) {\textbf{Espectro promedio}\\ de toda la canción};
+    \node[paso,right=of a] (b) {\textbf{Envolvente inferior}\\ mínimos locales};
+    \node[paso,right=of b] (c) {\textbf{Restar y normalizar}\\ quedan los picos};
+    \node[paso,right=of c] (d) {\textbf{Regresión logística}};
+    \foreach \u/\v in {a/b,b/c,c/d} \draw[-{Stealth},thick,azul] (\u) -- (\v);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.5em}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}\centering
+      {\Huge\color{azul}$>$99\,\%}\\[0.3em] \small de acierto en Suno y Udio (Tabla~2)
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\Huge\color{azul}2 huellas}\\[0.3em] \small Suno: picos nítidos. Udio: más difusa.
+    \end{column}
+    \begin{column}{0.31\textwidth}\centering
+      {\Huge\color{rojo}$\sim$40\,\%}\\[0.3em] \small con Udio 32, una versión que no vio al entrenar
+    \end{column}
+  \end{columns}
+  \fuente{Afchar et al., figs.~4--5. La representación se llama \emph{artifact fingerprint}.}
+  \orador{B: Para detectar los picos sin que la música moleste, el paper calcula el espectro promedio de toda la canción: así se diluyen las notas, la melodía y los instrumentos. Después estima una envolvente inferior con mínimos locales y la resta, de modo que solo quedan las variaciones positivas, es decir, los picos. A eso lo normaliza y lo llama la huella del artefacto. Con esa huella entrena una regresión logística, ni siquiera una red, y llega a más del 99\% de acierto. Ven además que Suno tiene picos muy nítidos y Udio una huella más difusa, y que con una versión de Udio que no vio en el entrenamiento, el acierto se cae a alrededor del 40\%.}
+\end{frame}
+
+\begin{frame}{Preguntas que deja abiertas}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{1. Formato}
+        Si los audios de IA y los reales vienen en formatos distintos, ¿detecta la IA o la compresión?
+      \end{block}
+      \begin{block}{3. Interpretabilidad}
+        ¿El clasificador usa los picos que predice la teoría, o otra cosa?
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{2. Robustez}
+        El paper anticipa que cambiar tono o velocidad podría romperlo, pero no lo prueba.
+      \end{block}
+      \begin{block}{4. Generalización}
+        ¿Funciona con generadores que no vio al entrenar?
+      \end{block}
+    \end{column}
+  \end{columns}
+  \orador{B: Ese resultado deja varias preguntas, que son las que motivaron nuestro trabajo. Una: si los audios de IA y los reales vienen en formatos distintos, ¿el clasificador detecta la IA o el formato? Dos: el paper anticipa que cambiar el tono o la velocidad podría romper el detector, porque corre los picos, pero no lo prueba. Tres: ¿el modelo usa realmente los picos que predice la teoría, o otra cosa? Y cuatro: ¿generaliza a generadores que no vio?}
+\end{frame}
+
+% =====================================================================
+\section{Nuestra implementación}
+
+\begin{frame}{Datos}
+  \begin{center}
+  \begin{tabular}{llll r}
+    \toprule
+    Clase & Fuente & Generador & & Canciones (dev) \\
+    \midrule
+    Real & FMA-small (clips de 30\,s) & --- & & 7.194 \\
+    IA & SONICS & Suno v3.5 & & 1.801 \\
+    IA & SONICS & Udio 130 & & 1.800 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{dev}
+        Todas las decisiones, con validación cruzada de 5 \emph{folds}. Sin repetir canciones ni artistas entre entrenamiento y evaluación.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{heldout}
+        Guardado para el final. Incluye generadores no vistos: Suno v2, Suno v3 y Udio 32.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \orador{B: Implementamos todo en Python, tomando como referencia el código oficial de Deezer. Para la música real usamos FMA, un dataset de música libre, y para la IA usamos SONICS, que tiene canciones de Suno y de Udio. Separamos un conjunto de desarrollo, donde tomamos todas las decisiones con validación cruzada de 5 folds, sin repetir canciones ni artistas entre entrenamiento y evaluación, y un conjunto heldout que dejamos guardado para el final.}
+\end{frame}
+
+\begin{frame}{Preprocesamiento: igualar el formato de las dos clases}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{SONICS (IA)}
+        MP3 muy comprimido: 16\,kHz, mono, $\sim$38\,kbps. Corta todo por encima de $\sim$7,3\,kHz.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{FMA (real)}
+        MP3 de mayor calidad y frecuencia de muestreo. Sin ese corte.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.8em}
+  \begin{alertblock}{Riesgo}
+    El clasificador aprende \textbf{el formato del archivo} en vez de la IA.
+  \end{alertblock}
+  \vspace{0.4em}
+  \begin{exampleblock}{Solución}
+    Las reales pasan por el mismo encoder y la misma configuración que SONICS (LAME \texttt{-V 4}, 16\,kHz, mono). Todo se recorta a 29\,s.
+  \end{exampleblock}
+  \orador{B: Un detalle clave: las canciones de SONICS vienen en un MP3 muy comprimido, a 16 kHz y mono, y las de FMA no. Si no hacemos nada, el clasificador podría aprender a reconocer el formato del archivo en vez de la IA. Por eso pasamos las reales exactamente por el mismo encoder y la misma configuración. Ya vamos a ver que esto importa, y mucho.}
+\end{frame}
+
+\begin{frame}{La huella, igual que el paper}
+  \begin{center}
+  \begin{tikzpicture}[node distance=0.4cm,
+      paso/.style={draw=azul,thick,fill=grisclaro,align=center,text width=2.6cm,minimum height=1.3cm,font=\footnotesize}]
+    \node[paso] (a) {\textbf{STFT}\\ Hann, $N=16384$, hop 8192};
+    \node[paso,right=of a] (b) {\textbf{Promedio en dB}\\ en toda la canción};
+    \node[paso,right=of b] (c) {\textbf{$-$ envolvente}\\ inferior};
+    \node[paso,right=of c] (d) {\textbf{Normalizar}\\ y recortar la banda};
+    \foreach \u/\v in {a/b,b/c,c/d} \draw[-{Stealth},thick,azul] (\u) -- (\v);
+  \end{tikzpicture}
+  \end{center}
+  \[ \Delta f = \frac{f_s}{N} = \frac{16000}{16384} \approx 0{,}98\ \text{Hz por bin} \]
+  \begin{itemize}
+    \item \textbf{Banda 0,5--7,2\,kHz}, elegida por validación cruzada (el paper usa 1--8\,kHz; enseguida se ve por qué).
+    \item \textbf{Regresión logística} como el paper, comparada con SVM lineal y SVM RBF.
+    \item \textbf{Balanced accuracy}: promedio del acierto en cada clase (hay el doble de reales que de IA).
+  \end{itemize}
+  \fuente{Código: \texttt{src/fingerprint.py}}
+  \orador{B: La huella la calculamos igual que el paper: una STFT con ventanas de 16.384 muestras, que a 16 kHz da una resolución de un hercio por bin, el promedio en decibeles, la resta de la envolvente inferior y la normalización. Una diferencia: el paper usa la banda de 1 a 8 kHz, y nosotros elegimos por validación cruzada la de 0,5 a 7,2 kHz; en un ratito se va a ver por qué. Como clasificador usamos la regresión logística del paper y la comparamos con dos SVM. Y como hay el doble de reales que de IA, medimos balanced accuracy, el promedio del acierto en cada clase.}
+\end{frame}
+
+\begin{frame}{Huella promedio: Suno deja picos finos; Udio casi no}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{fig1_huellas.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{itemize}
+        \item \textbf{Suno v3.5}: decenas de picos angostos, siempre en el mismo lugar y regularmente espaciados.
+        \item \textbf{Udio 130}: casi sin picos (``más difusa'' en el paper).
+        \item \textbf{Reales}: planas.
+      \end{itemize}
+      \fuente{El pico en 7,25\,kHz de las tres clases es el borde del filtro del MP3, no la IA.}
+    \end{column}
+  \end{columns}
+  \orador{B: Esta es la huella promedio de cada clase. Arriba Suno: tiene decenas de picos finos, siempre en los mismos lugares y espaciados regularmente, como predice la teoría. Udio casi no tiene picos visibles, que coincide con el paper cuando dice que su huella es más difusa. Y las reales son planas. Ese pico en 7,25 kHz que aparece en las tres no es de la IA: es el borde del filtro del MP3.}
+\end{frame}
+
+\begin{frame}{Son líneas, y el modelo las busca}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{fig1b_zoom.png}\\[0.2em]
+      \includegraphics[width=\linewidth]{fig2_pesos.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{itemize}
+        \item \textbf{Arriba}: cada pico de Suno ocupa 1 o 2\,Hz. Son líneas, no bultos.
+        \item \textbf{Abajo}: los pesos que empujan hacia ``IA'' caen justo en esas líneas.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \orador{B: Si hacemos zoom, cada pico de Suno ocupa uno o dos hercios: son líneas, no bultos. Y si miramos los pesos del clasificador, los positivos, los que empujan hacia "IA", caen justo en esas líneas. Ahora C les va a mostrar cuánto acierta el detector.}
+\end{frame}
+
+% =====================================================================
+\section{Resultados}
+
+\begin{frame}{Replicamos el paper\dots\ con un asterisco}
+  \begin{columns}[c]
+    \begin{column}{0.6\textwidth}
+      \includegraphics[width=\linewidth]{fig4_accuracy.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{tabular}{l r}
+        \toprule
+        MP3 de cada clase & Bal.\ acc. \\
+        \midrule
+        Como el paper & 99,7\,\% \\
+        Mismo MP3 & \alert{96,7\,\%} \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.8em}
+      \begin{itemize}
+        \item Suno sigue en 100\,\%; \alert{Udio baja a 93,4\,\%}.
+        \item SVM RBF: 97,6\,\%. Un punto más; la conclusión no cambia.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \orador{C: Haciéndolo como el paper reproducimos su Tabla 2: prácticamente 100\% en todo. Pero cuando igualamos el MP3 en las dos clases, baja a 96,7. Suno sigue en 100, pero Udio cae a 93\%. Probamos también SVM lineal y SVM con kernel RBF: la RBF llega a 97,6, un punto más, pero la conclusión no cambia.}
+\end{frame}
+
+\begin{frame}{Control del codec: sin IA, el detector acierta 98,7\,\%}
+  \begin{center}
+  \footnotesize
+  \begin{tabular}{l r r}
+    \toprule
+    Qué tiene que separar el clasificador & Paper (1--8\,kHz) & Nuestra (0,5--7,2\,kHz) \\
+    \midrule
+    \rowcolor{rojo!10} FMA original vs.\ FMA re-comprimida (todo real) & \textbf{98,7\,\%} $\to$ mide el MP3 & 53\,\% $\to$ azar \\
+    IA vs.\ reales, cada una con su MP3 & 99,7\,\% & 96,9\,\% \\
+    IA vs.\ reales, las dos con el mismo MP3 & 96,7\,\% & 96,7\,\% \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \includegraphics[width=\linewidth]{fig3_codec.png}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      Los $\sim$3 puntos que separan nuestro resultado del paper vienen \alert{del formato, no de la IA}.\\[0.5em]
+      Alcanza con igualar el MP3 o cortar la banda en 7,2\,kHz.
+    \end{column}
+  \end{columns}
+  \orador{C: ¿De dónde salen esos tres puntos de diferencia? Hicimos un control: le pedimos al mismo clasificador que separe canciones de FMA originales de las mismas canciones re-comprimidas. Ahí no hay ninguna IA. Y aun así acierta el 98,7\%. O sea, con la banda del paper, el detector también está midiendo el MP3. Si cortamos la banda antes del borde del codec, en 7,2 kHz, ese control cae a 53\%, que es azar. Por eso elegimos esa banda. La conclusión es que los tres puntos que separan nuestro resultado del paper vienen del formato del archivo, no de la IA. Para eliminar el atajo alcanza con igualar el MP3 o con cortar la banda.}
+\end{frame}
+
+% =====================================================================
+\section{¿El modelo usa los picos?}
+
+\begin{frame}{Con pocos bins, el Lasso elige los picos}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \includegraphics[width=\linewidth]{fig7_lasso_picos.png}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \setlength\itemsep{0.6em}
+        \item Picos marcados sin mirar el modelo: \textbf{127 bins} para Suno, el 4\,\% de la banda.
+        \item Con solo \textbf{14 bins}, el Lasso elige \alert{100\,\% picos de Suno}: detecta todo Suno, pero solo el 31\,\% de Udio.
+        \item Para Udio necesita cientos de bins más, casi ninguno en un pico.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \orador{C: Después quisimos verificar que el modelo realmente use los picos que predice la teoría. Primero marcamos los picos sin mirar el modelo: son 127 bins para Suno, apenas el 4\% de la banda. Después entrenamos un Lasso, que obliga al modelo a usar pocas frecuencias. Cuando le dejamos usar solo 14, elige exactamente picos de Suno, el 100\%. Con eso detecta todo Suno, pero solo el 31\% de Udio. Para detectar Udio necesita cientos de bins más, casi ninguno en un pico.}
+\end{frame}
+
+\begin{frame}{Ablación: Suno y Udio dependen de cosas opuestas}
+  Se reemplazan los bins de pico por los de una canción real. Control: la misma cantidad de bins al azar.
+  \vspace{0.4em}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{fig9_ablacion_curva.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{block}{Suno}
+        Pisar sus picos: $100 \to 75$\,\%.\\ Al azar: casi no cambia.
+      \end{block}
+      \begin{alertblock}{Udio}
+        Pisar sus picos: no le afecta.\\ Al azar: $93 \to 53$\,\%.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \orador{C: La segunda prueba fue una ablación: en las canciones de evaluación reemplazamos los bins de pico por los de una canción real, y como control reemplazamos la misma cantidad de bins al azar. En Suno, pisar los picos hace caer la detección de 100 a 75\%, y pisar al azar casi no le hace nada. En Udio pasa exactamente lo contrario: pisar sus picos no le afecta, y pisar al azar lo hunde de 93 a 53\%.}
+\end{frame}
+
+\begin{frame}{Misma huella, dos mecanismos distintos}
+  \begin{center}
+    \includegraphics[width=0.62\linewidth]{fig8_picos_reentrenar.png}
+  \end{center}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Suno: 99,8\,\% con solo los picos}
+        El modelo usa lo que predice la teoría.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Udio: 56\,\% con solo los picos (casi azar)}
+        Se detecta por información repartida en toda la banda. El paper no lo muestra.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \orador{C: Entonces: para Suno, el modelo sí usa los picos; con solo los picos detecta el 99,8\%. Pero Udio no se detecta por picos, sino por información repartida en toda la banda. La misma representación detecta los dos generadores, pero por mecanismos distintos, y eso es algo que el paper no muestra. Ahora D les va a contar qué pasa cuando intentamos engañar al detector.}
+\end{frame}
+
+% =====================================================================
+\section{Robustez}
+
+\begin{frame}{¿Qué pasa si modificamos el audio?}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{No corren las frecuencias}
+        \begin{itemize}
+          \item MP3 a 128 y 64\,kbps
+          \item Pasabajos en 6 y 4\,kHz
+          \item Ruido con SNR de 30 y 20\,dB
+        \end{itemize}
+        Hipótesis: \textbf{resiste}.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{alertblock}{Corren las frecuencias}
+        \begin{itemize}
+          \item Velocidad $\pm2$\,\% y $\pm5$\,\%
+          \item Tono $\pm1$ y $\pm2$ semitonos
+        \end{itemize}
+        Hipótesis: \textbf{se rompe}, porque los picos se mueven: $f \mapsto \alpha f$.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+  \vspace{1em}
+  \begin{center}\color{gris}Solo se modifica el audio de evaluación; el modelo se entrena con audio sin tocar.\end{center}
+  \orador{D: Si la teoría es correcta, no todas las modificaciones deberían afectar igual. Comprimir, filtrar o agregar ruido no mueve los picos de lugar; cambiar la velocidad o el tono, sí. Tomamos las canciones de evaluación, les aplicamos estas modificaciones y las volvimos a clasificar con el modelo entrenado sobre audio sin tocar.}
+\end{frame}
+
+\begin{frame}{Un semitono alcanza para engañarlo}
+  \begin{columns}[c]
+    \begin{column}{0.6\textwidth}
+      \includegraphics[width=\linewidth]{fig5_robustez.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{itemize}
+        \setlength\itemsep{0.5em}
+        \item \textbf{MP3 y pasabajos}: la detección de IA queda en 97--98\,\%.
+        \item \textbf{Ruido fuerte (20\,dB)}: baja a 79\,\%.
+        \item \textbf{Velocidad $\pm2$\,\% o tono $\pm1$ semitono}: \alert{0--10\,\%}. Casi todas pasan como reales.
+      \end{itemize}
+      \fuente{Barras azules: modelo original.}
+    \end{column}
+  \end{columns}
+  \orador{D: Comprimir en MP3 o pasar un pasabajos casi no afecta: la detección de IA queda en 97 a 98\%. El ruido fuerte la baja a 79\%. Pero cambiar la velocidad un 2\%, o el tono un semitono, que de oído casi no se nota, hace que la detección caiga a entre 0 y 10\%. Prácticamente todas las canciones de IA pasan como reales.}
+\end{frame}
+
+\begin{frame}{Por qué: los picos siguen ahí, pero corridos}
+  \begin{center}
+    \includegraphics[width=0.78\linewidth]{fig6_corrimiento.png}
+  \end{center}
+  \begin{itemize}
+    \item Cambiar la velocidad en un factor $\alpha$ \textbf{escala todas las frecuencias}: $f_k \mapsto \alpha f_k$. El modelo sigue buscando los picos en el lugar viejo.
+    \item Confirma experimentalmente lo que el paper \textbf{anticipaba en su conclusión} sin probarlo.
+  \end{itemize}
+  \orador{D: El motivo se ve en este gráfico: los picos siguen estando, pero corridos. Cambiar la velocidad escala todas las frecuencias, y el modelo los sigue buscando en el lugar viejo. Esto confirma experimentalmente lo que el paper anticipaba en su conclusión.}
+\end{frame}
+
+\begin{frame}{Entrenar con audio modificado no lo arregla}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \small
+      \begin{tabular}{l r r}
+        \toprule
+        Balanced accuracy (\%) & Original & Con augm. \\
+        \midrule
+        Sin cambios & 96,8 & 93,8 \\
+        Velocidad $\pm2$ / $\pm5$\,\% & 56,5 & 82,4 \\
+        Tono $\pm1$ / $\pm2$ st & 51,1 & 79,2 \\
+        \midrule
+        Velocidad $+3$\,\% (no vista) & 52,8 & 59,7 \\
+        Tono $+\tfrac12$ st (no visto) & 50,0 & \alert{49,9} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \begin{itemize}
+        \setlength\itemsep{0.5em}
+        \item Se suma una copia modificada de cada canción al entrenamiento.
+        \item Con cambios que vio: $\sim$80\,\%, a cambio de perder 3 puntos sin cambios.
+        \item Con cambios que no vio: \alert{vuelve a 50\,\%}.
+        \item No aprende ``hay picos, estén donde estén'': memoriza más posiciones.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \orador{D: La pregunta natural es: si sabemos que falla con estos cambios, ¿por qué no lo entrenamos con audios modificados? Lo hicimos, sumando una copia modificada de cada canción. Con las mismas modificaciones que vio al entrenar mejora, a cerca de 80\%, aunque pierde tres puntos con el audio sin tocar. Pero con una que no vio, por ejemplo medio semitono, vuelve a 50\%: no detecta ninguna canción de IA. El modelo no aprende "hay picos, estén donde estén"; memoriza algunas posiciones más.}
+\end{frame}
+
+% =====================================================================
+\section{Conclusiones}
+
+\begin{frame}{Conclusiones}
+  \begin{itemize}
+    \setlength\itemsep{0.7em}
+    \item \textbf{La teoría se confirma}: Suno deja picos finos y regulares, y el detector los usa.
+    \item Con un modelo lineal y el MP3 igualado se llega a \textbf{96,7\,\%} de balanced accuracy.
+    \item Parte del $\sim$100\,\% del paper es \alert{el formato MP3}, no la IA.
+    \item \textbf{Udio} se detecta por información difusa, no por picos.
+    \item Un cambio de tono o de velocidad casi imperceptible \alert{rompe el detector}, y el \emph{augmentation} no lo arregla.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{block}{}
+    \centering Detectar la huella de un generador no es detectar cualquier música hecha con IA.
+  \end{block}
+  \orador{D: Para cerrar: el paper explica con Fourier, muestreo y convolución por qué el upsampling de las redes deja picos en el espectro, y nosotros vimos que esa huella existe y alcanza para detectar casi el 97\% de las canciones con una regresión logística. Pero también vimos sus límites: el formato de los archivos infla el resultado, no todos los generadores dejan la misma huella, y cualquiera que quiera esquivar el detector puede cambiar el tono un semitono. Detectar una huella de un generador no es lo mismo que detectar cualquier música hecha con IA.}
+\end{frame}
+
+\begin{frame}{Trabajo futuro}
+  \begin{enumerate}
+    \setlength\itemsep{0.8em}
+    \item \textbf{Heldout}: confirmar los números en datos nuevos y en generadores no vistos (Suno v2, Suno v3, Udio 32).
+    \item \textbf{Una feature invariante a escala}: medir si hay picos regularmente espaciados sin importar dónde caen (autocorrelación del espectro, escala log-frecuencia).
+    \item \textbf{Más generadores}: ¿la huella permite reconocer familias de arquitecturas?
+  \end{enumerate}
+  \vspace{1em}
+  \begin{center}\itshape\color{azul}
+    Herramientas clásicas como la transformada de Fourier siguen sirviendo para entender la IA moderna, y para encontrar en un audio información que no se puede escuchar.
+  \end{center}
+  \orador{D: Como trabajo futuro, nos falta confirmar los números en el conjunto heldout y ver si generaliza a versiones de los generadores que no vio. Para hacerlo robusto haría falta otra feature, una que mida si hay picos regularmente espaciados sin importar en qué frecuencia caen. Y sería interesante probar más generadores, para ver si la huella permite reconocer familias de arquitecturas. Lo que más nos gustó de este trabajo es que herramientas clásicas como la transformada de Fourier siguen sirviendo para entender sistemas modernos de inteligencia artificial, y para encontrar en un audio información que no se puede escuchar.}
+\end{frame}
+
+\begin{frame}{Referencias}
+  \small
+  \begin{enumerate}
+    \setlength\itemsep{0.5em}
+    \item D.~Afchar, G.~Meseguer-Brocal, K.~Akesbi, R.~Hennequin. \emph{A Fourier Explanation of AI-music Artifacts}. ISMIR, 2025. Código: \texttt{github.com/deezer/ismir25-ai-music-detector}
+    \item L.~Cros Vila, B.~L.~T.~Sturm. \emph{The AI Music Arms Race: On the Detection of AI-Generated Music}. TISMIR, 2025.
+    \item M.~A.~Rahman et al. \emph{SONICS: Synthetic Or Not --- Identifying Counterfeit Songs}. ICLR, 2025.
+    \item M.~Defferrard et al. \emph{FMA: A Dataset for Music Analysis}. ISMIR, 2017.
+    \item Nuestra implementación: \texttt{github.com/JuanCruzMendoza/ai-music-artifacts}
+  \end{enumerate}
+  \vspace{1.2em}
+  \begin{center}{\Large\color{azul}\textbf{Muchas gracias}}\end{center}
+  \orador{D: Muchas gracias por escucharnos.}
+\end{frame}
+
+\end{document}

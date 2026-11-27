@@ -2,3 +2,24 @@ data/
 .venv/
 __pycache__/
 .obsidian/
+
+# LaTeX: archivos auxiliares de compilación
+*.aux
+*.log
+*.nav
+*.snm
+*.toc
+*.out
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.xdv
+
+# macOS
+.DS_Store
