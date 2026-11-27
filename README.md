@@ -55,7 +55,7 @@ No se usan otras features.
 
 - [docs/spec.md](docs/spec.md): diseño del experimento.
 - [docs/log.md](docs/log.md): decisiones de implementación y cambios respecto del spec.
-- [docs/resultados.md](docs/resultados.md): hallazgos (por ahora solo dev).
+- [docs/resultados.md](docs/resultados.md): hallazgos en dev y evaluación final en el heldout.
 
 ## Cómo correr
 
@@ -67,7 +67,7 @@ uv run python scripts/03_spectra.py    # espectros
 uv run python scripts/04_cv.py         # E2 + control de codec
 ```
 
-Los pasos de robustez y figuras están en [docs/log.md](docs/log.md). El heldout (`scripts/07_heldout.py`) exige `--allow-heldout`.
+Los pasos de robustez y figuras están en [docs/log.md](docs/log.md). El heldout (`scripts/07_heldout.py`) exige `--allow-heldout`; ya se corrió (pasos en [docs/log.md](docs/log.md)).
 
 ## Referencias
 

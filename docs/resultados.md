@@ -1,6 +1,6 @@
-# Resultados (dev)
+# Resultados
 
-> Todo sale **solo de dev**. Los porcentajes son de validación cruzada: se entrena con el 80% de las canciones y se mide sobre el 20% restante, cinco veces. El heldout todavía no se evaluó.
+> Las secciones 1–6 salen **solo de dev**. Los porcentajes son de validación cruzada: se entrena con el 80% de las canciones y se mide sobre el 20% restante, cinco veces. La sección 7 es la evaluación única sobre el **heldout**, con el pipeline congelado.
 
 **Datos:** 7.194 canciones reales (FMA), 1.801 de Suno v3.5 y 1.800 de Udio 130. Todas a 16 kHz mono, en el mismo formato MP3 y recortadas a 29 s.
 
@@ -16,6 +16,8 @@
 | Con el mismo MP3 en las dos clases | no se probó | **96,7% de balanced accuracy** (Udio baja a 93%) |
 | Cambiar el tono o la velocidad rompe el detector | lo anticipan, sin probarlo | ✔ la detección de IA cae a 0–10% |
 | El modelo usa los picos | lo suponen (pesos positivos en los picos) | ✔ para Suno; Udio se detecta por otra información, más difusa (§6) |
+| Se sostiene en canciones nuevas (heldout) | — | ✔ 97,3% en generadores vistos (§7) |
+| Generaliza a generadores no vistos | Suno sí; Udio 32 falla (40%) | Suno v2/v3: 100%; **Udio 32: 67%** (§7) |
 
 ## 1. La huella: Suno deja picos finos y regulares; Udio casi no
 
@@ -176,6 +178,43 @@ El modelo no aprende "hay picos, estén donde estén": memoriza algunas posicion
 
 Esto coincide con el paper, que muestra pesos positivos en los picos de Suno y dice que Udio es "más difuso". Lo que el paper no muestra es que, para Udio, el detector depende de algo distinto de los picos.
 
+## 7. Heldout: canciones y generadores nuevos
+
+**Qué se hizo.** Se evaluó una sola vez, con todo congelado en dev (banda 0,5–7,2 kHz, C = 0,03). El heldout no comparte artistas de FMA ni canciones de SONICS con dev. Tiene 800 reales, 401 + 401 canciones de los generadores vistos (Suno v3.5, Udio 130) y ~400 de cada generador no visto (Suno v2, Suno v3, Udio 32). Los modelos de esta tabla se entrenaron con todo dev.
+
+| Modelo | Reales | Suno v3.5 | Udio 130 | Suno v2 | Suno v3 | Udio 32 | Bal. acc. vistos | Bal. acc. no vistos |
+|---|---|---|---|---|---|---|---|---|
+| Regresión logística (principal) | 96,9 | 100 | 95,5 | 100 | 100 | **67,1** | **97,3** | 93,0 |
+| SVM RBF | 98,8 | 99,3 | 97,5 | 93,8 | 98,5 | 74,1 | 98,6 | 93,8 |
+| Reg. logística, MP3 sin igualar, banda del paper | 99,1 | 100 | 100 | 100 | 100 | 98,0 | 99,6 | 99,2 |
+
+*(Bal. acc. no vistos = promedio entre reales y el promedio de los tres generadores no vistos.)*
+
+- **Los números de dev se sostienen.** En generadores vistos, la regresión logística da 97,3% (96,7% en dev) y el SVM RBF 98,6% (97,6% en dev). Elegir banda y C con la misma CV no infló los resultados.
+- **Suno v2 y v3 se detectan al 100% sin haberlos visto.** Comparten la huella de picos de Suno v3.5.
+- **Udio 32 es el punto débil:** 67% con la regresión logística y 74% con el SVM RBF. Es mejor que el 40% del paper, pero lejos de Udio 130 (95%). Como la huella de Udio es difusa (§6), lo aprendido de Udio 130 transfiere solo en parte.
+- **Control de codec:** sin igualar el MP3, Udio 32 "sube" a 98%. Igual que en §3, ese salto es el atajo del formato, no detección de la IA.
+
+**Robustez en el heldout.** Mismos dos modelos de §4–5 (entrenados en el 80% de dev), aplicados a todo el heldout modificado. Balanced accuracy promediada por grupo de cambios:
+
+| Cambio en el audio | Original: vistos | Original: no vistos | Con augmentation: vistos | Con augmentation: no vistos |
+|---|---|---|---|---|
+| Sin cambios | 97,2 | 92,7 | 95,1 | 91,0 |
+| MP3 (128 / 64 kbps) | 97,2 | 92,6 | 94,5 | 90,5 |
+| Pasabajos (6 / 4 kHz) | 95,9 | 92,9 | 94,1 | 90,7 |
+| Ruido, SNR 30 dB | 95,2 | 88,0 | 93,5 | 87,6 |
+| Ruido, SNR 20 dB | 88,9 | 83,4 | 89,0 | 84,1 |
+| Velocidad ±2 / ±5% | **56,1** | **54,4** | 83,7 | 84,1 |
+| Tono ±1 / ±2 semitonos | **50,6** | **50,1** | 80,9 | 81,2 |
+| Velocidad +3% (no vista en el augmentation) | 52,8 | 51,1 | **59,5** | **54,5** |
+| Tono +½ semitono (no visto en el augmentation) | 49,8 | 49,8 | **49,8** | **49,8** |
+
+- **El patrón de §4–5 se repite casi idéntico.** Tono y velocidad llevan al modelo original al azar; MP3 y pasabajos casi no lo afectan.
+- **El ruido golpea sobre todo a Udio 32:** con SNR 20 dB se detecta solo el 17% (29% con augmentation).
+- **El augmentation recupera Suno** (80–99% con tono y velocidad, también v2 y v3), **mucho menos Udio** (41–74% Udio 130, 27–66% Udio 32), y **sigue sin generalizar** a magnitudes que no vio: con +½ semitono no detecta ninguna canción de IA.
+
+Datos: `data/results/heldout_e2.csv` y `data/results/heldout_robustness.csv` (acierto por generador).
+
 ## Pendiente
 
-- **Heldout** (`scripts/07_heldout.py`, espera autorización): confirmar las cifras en canciones nuevas y medir la generalización a generadores no vistos (Suno v2, Suno v3 y Udio 32; en el paper Udio 32 falla, con 40%).
+- Una feature invariante a corrimientos de frecuencia (que detecte picos regulares sin importar dónde caen), para atacar la falta de robustez a tono y velocidad (§4–5, §7).

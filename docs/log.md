@@ -1,6 +1,6 @@
 # Log de implementación
 
-Decisiones y cambios respecto de [spec.md](spec.md), en orden. Todo se corrió **solo con dev**: el heldout no se bajó ni se procesó.
+Decisiones y cambios respecto de [spec.md](spec.md), en orden. Todo se desarrolló **solo con dev**. El heldout se bajó y se evaluó una única vez al final (2026-11-27), con el pipeline ya congelado.
 
 ## Datos y descarga
 - **Descarga selectiva.** Se bajan solo los archivos de dev, leyendo cada uno del zip remoto con requests HTTP por rango (`src/remotezip.py`). El zip de FMA comprime con bzip2. Todo dev pesa ~11 GB.
@@ -56,7 +56,9 @@ Decisiones y cambios respecto de [spec.md](spec.md), en orden. Todo se corrió *
   - Con umbral bajo entran bins de ruido: con K = 2 hay ~570 "picos" de Suno y ~210 de Udio, así que en ese extremo "pico" significa algo más débil.
   - Por qué empeoran las reales al pisar picos (chequeado en el fold 0 con K = 3): su puntaje sube en promedio solo +0,14, pero con un desvío de ~2. Lo que agrega el reemplazo es ruido, no un corrimiento hacia "IA". Para Suno, en cambio, el puntaje cae −5 en promedio.
 
-## Heldout (preparado, no corrido)
+## Heldout (corrido el 2026-11-27)
+- **Corrida única.** Se bajaron las 2.804 canciones (1,84 GB, sin fallos; `--workers 6` para evitar los 429 de HuggingFace) y se calcularon los 18 archivos de espectros sin errores. Nada del pipeline se cambió después de ver los resultados. Resultados en [resultados.md §7](resultados.md#7-heldout-canciones-y-generadores-nuevos).
+- **Robustez sobre todo el heldout,** no sobre un subconjunto como en dev (fold 0).
 - `scripts/07_heldout.py` exige `--allow-heldout`. Con ese flag, 02 y 03 procesan **solo** el heldout y guardan los espectros en archivos aparte (`*__heldout.npz`), así que dev y heldout no se mezclan.
 - **Plan fijado de antemano:**
   - Banda y C de `choice.json`.
@@ -79,4 +81,14 @@ uv run python scripts/06_robustness.py eval   # E3/E4
 uv run python scripts/08_peaks.py             # ¿usa los picos? + Lasso
 uv run python scripts/09_ablation_curve.py    # ablación barriendo el umbral
 uv run python scripts/05_figures.py           # docs/figs/
+```
+
+## Cómo reproducir (heldout)
+```bash
+uv run python scripts/02_download.py --allow-heldout --workers 6   # ~1,8 GB
+uv run python scripts/03_spectra.py --allow-heldout
+uv run python scripts/03_spectra.py --allow-heldout --base orig --source fma
+for t in pitch-2 pitch-1 pitch+1 pitch+2 speed-5 speed-2 speed+2 speed+5 mp3_128 mp3_64 lp_6k lp_4k noise_30 noise_20 pitch+0.5 speed+3; do
+  uv run python scripts/03_spectra.py --allow-heldout --transform $t; done
+uv run python scripts/07_heldout.py --allow-heldout   # -> heldout_e2.csv, heldout_robustness.csv
 ```
