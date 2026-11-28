@@ -281,7 +281,7 @@
         Si los audios de IA y los reales vienen en formatos distintos, ¿detecta la IA o la compresión?
       \end{block}
       \begin{block}{3. Interpretabilidad}
-        ¿El clasificador usa los picos que predice la teoría, o otra cosa?
+        ¿El clasificador usa los picos que predice la teoría, u otra cosa?
       \end{block}
     \end{column}
     \begin{column}{0.48\textwidth}
@@ -293,7 +293,7 @@
       \end{block}
     \end{column}
   \end{columns}
-  \orador{B: Ese resultado deja varias preguntas, que son las que motivaron nuestro trabajo. Una: si los audios de IA y los reales vienen en formatos distintos, ¿el clasificador detecta la IA o el formato? Dos: el paper anticipa que cambiar el tono o la velocidad podría romper el detector, porque corre los picos, pero no lo prueba. Tres: ¿el modelo usa realmente los picos que predice la teoría, o otra cosa? Y cuatro: ¿generaliza a generadores que no vio?}
+  \orador{B: Ese resultado deja varias preguntas, que son las que motivaron nuestro trabajo. Una: si los audios de IA y los reales vienen en formatos distintos, ¿el clasificador detecta la IA o el formato? Dos: el paper anticipa que cambiar el tono o la velocidad podría romper el detector, porque corre los picos, pero no lo prueba. Tres: ¿el modelo usa realmente los picos que predice la teoría, u otra cosa? Y cuatro: ¿generaliza a generadores que no vio?}
 \end{frame}
 
 % =====================================================================
@@ -353,23 +353,23 @@
 
 \begin{frame}{La huella, igual que el paper}
   \begin{center}
-  \begin{tikzpicture}[node distance=0.4cm,
-      paso/.style={draw=azul,thick,fill=grisclaro,align=center,text width=2.6cm,minimum height=1.3cm,font=\footnotesize}]
-    \node[paso] (a) {\textbf{STFT}\\ Hann, $N=16384$, hop 8192};
-    \node[paso,right=of a] (b) {\textbf{Promedio en dB}\\ en toda la canción};
-    \node[paso,right=of b] (c) {\textbf{$-$ envolvente}\\ inferior};
-    \node[paso,right=of c] (d) {\textbf{Normalizar}\\ y recortar la banda};
+  \begin{tikzpicture}[node distance=0.3cm,
+      paso/.style={draw=azul,thick,fill=grisclaro,align=center,text width=2.85cm,minimum height=1.7cm,font=\footnotesize}]
+    \node[paso] (a) {\textbf{STFT}\\ Hann, $N{=}16384$,\\ hop 8192\\[1pt] {\scriptsize Hann: bordes a 0 $\Rightarrow$ menos fuga espectral}};
+    \node[paso,right=of a] (b) {\textbf{Promedio en dB}\\ de la potencia\\ $|X[k]|^2$\\[1pt] {\scriptsize un espectro por canción}};
+    \node[paso,right=of b] (c) {\textbf{$-$ envolvente}\\ \textbf{inferior}\\[1pt] {\scriptsize mín.\ cada 10 bins + interp.\ cuadrática $\Rightarrow$ quedan los picos}};
+    \node[paso,right=of c] (d) {\textbf{Normalizar}\\ y recortar la banda\\[1pt] {\scriptsize tope 5\,dB, dividir por el máximo}};
     \foreach \u/\v in {a/b,b/c,c/d} \draw[-{Stealth},thick,azul] (\u) -- (\v);
   \end{tikzpicture}
   \end{center}
+  \vspace{-0.3em}
   \[ \Delta f = \frac{f_s}{N} = \frac{16000}{16384} \approx 0{,}98\ \text{Hz por bin} \]
   \begin{itemize}
     \item \textbf{Banda 0,5--7,2\,kHz}, elegida por validación cruzada (el paper usa 1--8\,kHz; enseguida se ve por qué).
     \item \textbf{Regresión logística} como el paper, comparada con SVM lineal y SVM RBF.
     \item \textbf{Balanced accuracy}: promedio del acierto en cada clase (hay el doble de reales que de IA).
   \end{itemize}
-  \fuente{Código: \texttt{src/fingerprint.py}}
-  \orador{B: La huella la calculamos igual que el paper: una STFT con ventanas de 16.384 muestras, que a 16 kHz da una resolución de un hercio por bin, el promedio en decibeles, la resta de la envolvente inferior y la normalización. Una diferencia: el paper usa la banda de 1 a 8 kHz, y nosotros elegimos por validación cruzada la de 0,5 a 7,2 kHz; en un ratito se va a ver por qué. Como clasificador usamos la regresión logística del paper y la comparamos con dos SVM. Y como hay el doble de reales que de IA, medimos balanced accuracy, el promedio del acierto en cada clase.}
+  \orador{B: La huella la calculamos igual que el paper: una Short-Time Fourier Transform, que corta el audio en ventanas cortas que se solapan y le calcula la FFT a cada una. El resultado es un espectrograma que dice cuánta energía hay en cada frecuencia a lo largo del tiempo. Utilizamos ventanas de 16.384 muestras, que a 16 kHz da una resolución de un hercio por bin. Antes de la FFT, cada pedazo se multiplica por una ventana de Hann, que lleva los bordes suavemente a cero: si cortáramos el audio de golpe, la energía de cada frecuencia se desparramaría hacia los bins vecinos, lo que se llama fuga espectral, y taparía los picos finos que buscamos. De cada FFT nos quedamos con el espectro de potencia, el módulo al cuadrado, que dice cuánta energía hay en cada frecuencia. Lo pasamos a decibeles y lo promediamos en todas las ventanas, así queda un solo espectro por canción. Después le restamos la envolvente inferior, que es como el piso del espectro: tomamos el mínimo cada diez bins, unos diez hercios, y unimos esos mínimos con una interpolación cuadrática. Al restarla se va la forma general del espectro, que depende de la música, y quedan solo los picos que sobresalen. Por último recortamos a cinco decibeles y normalizamos por el máximo. Una diferencia: el paper usa la banda de 1 a 8 kHz, y nosotros elegimos por validación cruzada la de 0,5 a 7,2 kHz; en un ratito se va a ver por qué. Como clasificador usamos la regresión logística del paper y la comparamos con dos SVM. Y como hay el doble de reales que de IA, medimos balanced accuracy, el promedio del acierto en cada clase.}
 \end{frame}
 
 \begin{frame}{Huella promedio: Suno deja picos finos; Udio casi no}

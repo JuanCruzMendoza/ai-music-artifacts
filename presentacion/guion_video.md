@@ -75,7 +75,7 @@ slides con voz en off, grabado como reunión con pantalla compartida. Cada integ
 3. **Interpretabilidad:** ¿el clasificador usa los picos que predice la teoría?
 4. **Generalización:** ¿funciona con generadores que no vio?
 
-> Ese resultado deja varias preguntas, que son las que motivaron nuestro trabajo. Una: si los audios de IA y los reales vienen en formatos distintos, ¿el clasificador detecta la IA o el formato? Dos: el paper anticipa que cambiar el tono o la velocidad podría romper el detector, porque corre los picos, pero no lo prueba. Tres: ¿el modelo usa realmente los picos que predice la teoría, o otra cosa? Y cuatro: ¿generaliza a generadores que no vio?
+> Ese resultado deja varias preguntas, que son las que motivaron nuestro trabajo. Una: si los audios de IA y los reales vienen en formatos distintos, ¿el clasificador detecta la IA o el formato? Dos: el paper anticipa que cambiar el tono o la velocidad podría romper el detector, porque corre los picos, pero no lo prueba. Tres: ¿el modelo usa realmente los picos que predice la teoría, u otra cosa? Y cuatro: ¿generaliza a generadores que no vio?
 
 ---
 
@@ -89,9 +89,13 @@ slides con voz en off, grabado como reunión con pantalla compartida. Cada integ
 
 > Un detalle clave: las canciones de SONICS vienen en un MP3 muy comprimido, a 16 kHz y mono, y las de FMA no. Si no hacemos nada, el clasificador podría aprender a reconocer el formato del archivo en vez de la IA. Por eso pasamos las reales exactamente por el mismo encoder y la misma configuración. Ya vamos a ver que esto importa, y mucho.
 
-**Slide 12 — Nuestra huella.** Pipeline: STFT (Hann, 16.384 puntos, hop 8.192, ~1 Hz por bin) → promedio en dB → envolvente inferior → resta → normalizar → banda 0,5–7,2 kHz. Abajo: regresión logística (+ SVM lineal y RBF), métrica balanced accuracy. Opcional: captura de `src/fingerprint.py`.
+**Slide 12 — Nuestra huella.** Pipeline: STFT (Hann, 16.384 puntos, hop 8.192, ~1 Hz por bin; Hann lleva los bordes a 0 → menos fuga espectral) → promedio en dB del espectro de potencia |X[k]|² (un espectro por canción) → resta de la envolvente inferior (mínimo cada 10 bins, unidos con interpolación cuadrática → quedan solo los picos) → normalizar (tope 5 dB, dividir por el máximo) → banda 0,5–7,2 kHz. Abajo: regresión logística (+ SVM lineal y RBF), métrica balanced accuracy.
 
-> La huella la calculamos igual que el paper: una STFT con ventanas de 16.384 muestras, que a 16 kHz da una resolución de un hercio por bin, el promedio en decibeles, la resta de la envolvente inferior y la normalización. Una diferencia: el paper usa la banda de 1 a 8 kHz, y nosotros elegimos por validación cruzada la de 0,5 a 7,2 kHz; en un ratito se va a ver por qué. Como clasificador usamos la regresión logística del paper y la comparamos con dos SVM. Y como hay el doble de reales que de IA, medimos balanced accuracy, el promedio del acierto en cada clase.
+> La huella la calculamos igual que el paper: una Short-Time Fourier Transform, que corta el audio en ventanas cortas que se solapan y le calcula la FFT a cada una. El resultado es un espectrograma que dice cuánta energía hay en cada frecuencia a lo largo del tiempo. Utilizamos ventanas de 16.384 muestras, que a 16 kHz da una resolución de un hercio por bin. Antes de la FFT, cada pedazo se multiplica por una ventana de Hann, que lleva los bordes suavemente a cero: si cortáramos el audio de golpe, la energía de cada frecuencia se desparramaría hacia los bins vecinos, lo que se llama fuga espectral, y taparía los picos finos que buscamos. 
+> De cada FFT nos quedamos con el espectro de potencia, el módulo al cuadrado, que dice cuánta energía hay en cada frecuencia. Lo pasamos a decibeles y lo promediamos en todas las ventanas, así queda un solo espectro por canción. 
+> Después le restamos la envolvente inferior, que es como el piso del espectro: tomamos el mínimo cada diez bins, unos diez hercios, y unimos esos mínimos con una interpolación cuadrática. Al restarla se va la forma general del espectro, que depende de la música, y quedan solo los picos que sobresalen. Por último recortamos a cinco decibeles y normalizamos por el máximo.
+> Una diferencia: el paper usa la banda de 1 a 8 kHz, y nosotros elegimos por validación cruzada la de 0,5 a 7,2 kHz; en un ratito se va a ver por qué. 
+> Como clasificador usamos la regresión logística del paper y la comparamos con dos SVM. Y como hay el doble de reales que de IA, medimos balanced accuracy, el promedio del acierto en cada clase.
 
 **Slide 13 — La huella promedio.** `figs/fig1_huellas.png`
 
